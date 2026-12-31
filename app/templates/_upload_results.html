@@ -1,0 +1,16 @@
+{% if form_error %}
+<div class="alert alert-danger" role="alert"><strong>无法提交</strong><span>{{ form_error }}</span></div>
+{% endif %}
+{% for outcome in outcomes %}
+<div class="result {{ 'result-accepted' if outcome.ok else ('result-duplicate' if outcome.code == 'duplicate' else 'result-rejected') }}">
+  <div>
+    <strong>{{ outcome.file_name }}</strong>
+    <p>{{ outcome.message }}{% if not outcome.ok %}（HTTP {{ outcome.http_status }}）{% endif %}</p>
+  </div>
+  {% if outcome.ok and outcome.document_id %}
+  <a href="/documents/{{ outcome.document_id }}">查看文档 #{{ outcome.document_id }} →</a>
+  {% elif outcome.existing_id %}
+  <a href="/documents/{{ outcome.existing_id }}">查看已有文档 #{{ outcome.existing_id }} →</a>
+  {% endif %}
+</div>
+{% endfor %}

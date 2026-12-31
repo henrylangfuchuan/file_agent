@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}文档列表 · 知识库入库{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>文档列表</h1>
+    <p class="subtitle">查看每个文件的解析状态、失败原因与切片结果。</p>
+  </div>
+  <a class="button button-primary" href="/upload">＋ 上传文件</a>
+</div>
+
+<form class="filters card card-pad" method="get" action="/documents">
+  <label class="filter-field">
+    <span>项目</span>
+    <select name="project">
+      <option value="">全部项目</option>
+      {% for name, project in projects.items() %}
+      <option value="{{ name }}" {{ 'selected' if project_filter == name else '' }}>{{ project.label }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label class="filter-field">
+    <span>状态</span>
+    <select name="status">
+      <option value="">全部状态</option>
+      {% for value, label in status_labels.items() %}
+      <option value="{{ value }}" {{ 'selected' if status_filter == value else '' }}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <div class="filter-actions">
+    <button class="button-primary" type="submit">筛选</button>
+    {% if project_filter or status_filter %}<a class="button button-secondary" href="/documents">重置</a>{% endif %}
+  </div>
+</form>
+
+{% include "_documents_panel.html" %}
+{% endblock %}
+{% block head %}
+<style>
+  .filters { display: flex; align-items: flex-end; gap: 1rem; flex-wrap: wrap; margin-bottom: 1rem; box-shadow: none; }
+  .filter-field { display: flex; flex: 1 1 200px; flex-direction: column; gap: .35rem; }
+  .filter-field span { color: #47546d; font-size: .82rem; font-weight: 700; }
+  .filter-field select { height: 40px; padding: 0 .65rem; border: 1px solid var(--line-strong); border-radius: 9px; background: white; }
+  .filter-actions { display: flex; gap: .5rem; }
+  .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1rem 1.2rem; border-bottom: 1px solid var(--line); }
+  .panel-head h2 { margin: 0; }
+  .live-note { display: flex; align-items: center; gap: .42rem; color: var(--muted); font-size: .82rem; }
+  .live-dot { width: 7px; height: 7px; border-radius: 50%; background: #2aa275; box-shadow: 0 0 0 4px rgba(42,162,117,.11); }
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; }
+  th { padding: .75rem 1rem; color: #66738a; background: var(--surface-soft); font-size: .78rem; font-weight: 750; letter-spacing: .02em; text-align: left; white-space: nowrap; }
+  td { padding: .95rem 1rem; border-top: 1px solid var(--line); vertical-align: middle; }
+  tbody tr:first-child td { border-top: 0; }
+  tbody tr:hover { background: #fafbfe; }
+  .doc-name { display: block; max-width: 330px; overflow: hidden; color: #243252; font-weight: 720; text-overflow: ellipsis; white-space: nowrap; }
+  .doc-name:hover { color: var(--primary-dark); }
+  .doc-id { color: #8490a5; font-size: .79rem; }
+  .meta-tags { display: flex; flex-wrap: wrap; gap: .28rem; max-width: 250px; }
+  .error-preview { display: block; max-width: 230px; margin-top: .28rem; overflow: hidden; color: var(--danger); font-size: .76rem; text-overflow: ellipsis; white-space: nowrap; }
+  .row-link { color: var(--primary-dark); font-weight: 680; white-space: nowrap; }
+  @media (max-width: 760px) { .panel-head { align-items: flex-start; flex-direction: column; } }
+</style>
+{% endblock %}

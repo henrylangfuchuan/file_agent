@@ -1,0 +1,161 @@
+{% extends "base.html" %}
+{% block title %}上传文件 · 知识库入库{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>上传文件</h1>
+    <p class="subtitle">选择项目并补充资料属性。文件上传后会进入处理队列，解析为 Markdown 并自动切片入库。</p>
+  </div>
+</div>
+
+{% if ocr_enabled %}
+<div class="alert alert-warning" role="note">
+  <span aria-hidden="true">◈</span>
+  <div>
+    <strong>OCR 已启用：处理文档中的图片时，会将图片发送给外部模型接口。</strong>
+    <span>当前接口：<span class="mono">{{ ocr_base_url }}</span>，模型：<span class="mono">{{ ocr_model }}</span>。{% if not ocr_key_configured %}尚未检测到 OCR 密钥；未配置时 worker 会按规格拒绝启动。{% endif %}</span>
+  </div>
+</div>
+{% endif %}
+
+<section class="card card-pad">
+  <form id="upload-form"
+        hx-post="/upload"
+        hx-encoding="multipart/form-data"
+        hx-target="#upload-results"
+        hx-swap="innerHTML"
+        hx-disabled-elt="find button[type=submit]"
+        method="post"
+        enctype="multipart/form-data">
+    <div class="form-grid">
+      <label class="field field-wide">
+        <span class="field-label">项目 <em>必填</em></span>
+        <select id="project-select" name="project" required>
+          {% for name, project in projects.items() %}
+          <option value="{{ name }}">{{ project.label }}</option>
+          {% endfor %}
+        </select>
+      </label>
+
+      {% for name, project in projects.items() %}
+      <fieldset class="project-fields" data-project="{{ name }}">
+        <legend>{{ project.label }} · 资料属性</legend>
+        <div class="field-grid">
+          {% for field in project.fields %}
+          <label class="field">
+            <span class="field-label">{{ field.label }}{% if field.required %} <em>必填</em>{% endif %}</span>
+            {% if field.options %}
+            <select name="{{ field.key }}" {% if field.required %}required{% endif %}>
+              <option value="">请选择</option>
+              {% for option in field.options %}
+              <option value="{{ option }}">{{ option }}</option>
+              {% endfor %}
+            </select>
+            {% else %}
+            <input type="text" name="{{ field.key }}" maxlength="200" {% if field.required %}required{% endif %} placeholder="请输入{{ field.label }}">
+            {% endif %}
+          </label>
+          {% endfor %}
+        </div>
+      </fieldset>
+      {% endfor %}
+
+      <label class="field field-wide dropzone" for="file-input">
+        <span class="field-label">选择文件 <em>可多选</em></span>
+        <input id="file-input" type="file" name="files" multiple required accept="{{ allowed_extensions }}">
+        <span class="dropzone-copy">
+          <strong>点击选择要入库的文件</strong>
+          <small>支持 .docx、.pptx、.xlsx、.pdf，单个文件不超过 {{ max_upload_mb }} MB</small>
+        </span>
+      </label>
+    </div>
+
+    <div class="form-actions">
+      <button class="button-primary" type="submit">
+        <span id="upload-progress" class="htmx-indicator spinner" aria-hidden="true"></span>
+        上传并加入处理队列
+      </button>
+      <span class="muted form-hint">重复文件不会重复入库；上传后可在文档列表查看处理进度。</span>
+    </div>
+  </form>
+  <div id="upload-results" aria-live="polite"></div>
+</section>
+{% endblock %}
+{% block head %}
+<style>
+  .form-grid { display: grid; gap: 1.2rem; }
+  .field-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+  .field { display: flex; flex-direction: column; gap: .4rem; }
+  .field-label { font-size: .87rem; font-weight: 720; color: #34405a; }
+  .field-label em { margin-left: .2rem; color: #c0394d; font-size: .75rem; font-style: normal; font-weight: 600; }
+  input[type=text], select {
+    width: 100%;
+    height: 42px;
+    padding: 0 .72rem;
+    color: var(--ink);
+    background: white;
+    border: 1px solid var(--line-strong);
+    border-radius: 10px;
+    outline: none;
+    transition: border .15s, box-shadow .15s;
+  }
+  input[type=text]:focus, select:focus { border-color: #6b88e8; box-shadow: 0 0 0 3px rgba(49, 87, 213, .12); }
+  .project-fields { margin: 0; padding: 1.1rem; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-soft); }
+  .project-fields[hidden] { display: none; }
+  .project-fields legend { padding: 0 .4rem; color: #44536e; font-size: .86rem; font-weight: 750; }
+  .dropzone {
+    position: relative;
+    min-height: 132px;
+    padding: 1.25rem;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    border: 1.5px dashed #aebbd2;
+    border-radius: 13px;
+    background: #f8faff;
+    cursor: pointer;
+    transition: .15s;
+  }
+  .dropzone:hover { border-color: #5b7be2; background: #f2f5ff; }
+  .dropzone .field-label { position: absolute; top: .75rem; left: .9rem; }
+  .dropzone input[type=file] { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+  .dropzone-copy { display: flex; flex-direction: column; gap: .2rem; margin-top: 1rem; }
+  .dropzone-copy strong { color: var(--primary-dark); }
+  .dropzone-copy small { color: var(--muted); }
+  .form-actions { display: flex; align-items: center; gap: 1rem; margin-top: 1.3rem; padding-top: 1.2rem; border-top: 1px solid var(--line); }
+  .form-hint { font-size: .86rem; }
+  #upload-results { display: grid; gap: .65rem; margin-top: 1rem; }
+  .result { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .85rem 1rem; border: 1px solid var(--line); border-radius: 11px; background: var(--surface-soft); }
+  .result strong { overflow-wrap: anywhere; }
+  .result p { margin: .12rem 0 0; color: var(--muted); font-size: .88rem; }
+  .result a { color: var(--primary-dark); font-weight: 700; white-space: nowrap; }
+  .result-accepted { border-color: #b9decf; background: #f2fbf7; }
+  .result-duplicate { border-color: #efd59b; background: #fffaef; }
+  .result-rejected { border-color: #ecc3c9; background: #fff5f6; }
+  @media (max-width: 760px) {
+    .field-grid { grid-template-columns: 1fr; }
+    .form-actions { align-items: flex-start; flex-direction: column; }
+    .result { align-items: flex-start; flex-direction: column; }
+  }
+</style>
+{% endblock %}
+{% block scripts %}
+<script>
+  (function () {
+    const project = document.getElementById("project-select");
+    const groups = Array.from(document.querySelectorAll(".project-fields"));
+    function syncProjectFields() {
+      groups.forEach(function (group) {
+        const active = group.dataset.project === project.value;
+        group.hidden = !active;
+        group.disabled = !active;
+        group.querySelectorAll("input, select, textarea").forEach(function (control) {
+          control.disabled = !active;
+        });
+      });
+    }
+    project.addEventListener("change", syncProjectFields);
+    syncProjectFields();
+  }());
+</script>
+{% endblock %}

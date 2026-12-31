@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}知识库入库{% endblock %}</title>
+  <style>
+    :root {
+      --bg: #f4f6fb;
+      --surface: #ffffff;
+      --surface-soft: #f8f9fc;
+      --ink: #172033;
+      --muted: #667085;
+      --line: #e3e8f0;
+      --line-strong: #d5dce8;
+      --primary: #3157d5;
+      --primary-dark: #2344b4;
+      --primary-soft: #edf2ff;
+      --success: #147a55;
+      --success-bg: #e9f8f1;
+      --warning: #a85b08;
+      --warning-bg: #fff5df;
+      --danger: #b42336;
+      --danger-bg: #fff0f2;
+      --shadow: 0 10px 30px rgba(24, 39, 75, .06);
+      --radius: 16px;
+    }
+    * { box-sizing: border-box; }
+    html { color-scheme: light; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 8% -10%, rgba(75, 109, 229, .10), transparent 30rem),
+        var(--bg);
+      font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI",
+        "PingFang SC", "Microsoft YaHei", sans-serif;
+      font-size: 15px;
+      line-height: 1.6;
+    }
+    a { color: inherit; text-decoration: none; }
+    button, input, select { font: inherit; }
+    button, .button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: .45rem;
+      min-height: 38px;
+      padding: .5rem 1rem;
+      border: 1px solid transparent;
+      border-radius: 10px;
+      font-weight: 650;
+      cursor: pointer;
+      transition: background .15s, border-color .15s, transform .15s, opacity .15s;
+    }
+    button:active, .button:active { transform: translateY(1px); }
+    button:disabled { cursor: not-allowed; opacity: .48; }
+    .button-primary { color: white; background: var(--primary); box-shadow: 0 5px 14px rgba(49, 87, 213, .2); }
+    .button-primary:hover { background: var(--primary-dark); }
+    .button-secondary { color: var(--ink); background: white; border-color: var(--line-strong); }
+    .button-secondary:hover { background: var(--surface-soft); border-color: #bac5d8; }
+    .button-danger { color: var(--danger); background: white; border-color: #efc8ce; }
+    .button-danger:hover { background: var(--danger-bg); border-color: #e6a5af; }
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(255, 255, 255, .9);
+      border-bottom: 1px solid rgba(220, 227, 239, .9);
+      backdrop-filter: blur(16px);
+    }
+    .topbar-inner {
+      width: min(1180px, calc(100% - 2rem));
+      height: 68px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1.5rem;
+    }
+    .brand { display: flex; align-items: center; gap: .7rem; font-size: 1.02rem; font-weight: 760; letter-spacing: -.015em; }
+    .brand-mark {
+      width: 34px;
+      height: 34px;
+      display: grid;
+      place-items: center;
+      color: white;
+      background: linear-gradient(145deg, #426ce6, #2748b4);
+      border-radius: 10px;
+      box-shadow: 0 5px 14px rgba(49, 87, 213, .25);
+    }
+    .brand-mark svg { width: 19px; height: 19px; }
+    nav { display: flex; align-items: center; gap: .35rem; }
+    nav a {
+      padding: .48rem .85rem;
+      border-radius: 9px;
+      color: var(--muted);
+      font-weight: 650;
+      font-size: .92rem;
+    }
+    nav a:hover { color: var(--ink); background: var(--surface-soft); }
+    nav a.active { color: var(--primary-dark); background: var(--primary-soft); }
+    main { width: min(1180px, calc(100% - 2rem)); margin: 0 auto; padding: 2.15rem 0 4rem; }
+    .page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; margin-bottom: 1.3rem; }
+    h1, h2, h3, p { margin-top: 0; }
+    h1 { margin-bottom: .35rem; font-size: clamp(1.55rem, 3vw, 2rem); line-height: 1.25; letter-spacing: -.03em; }
+    h2 { margin-bottom: .2rem; font-size: 1.08rem; letter-spacing: -.015em; }
+    .subtitle { max-width: 700px; margin: 0; color: var(--muted); }
+    .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
+    .card-pad { padding: 1.45rem; }
+    .muted { color: var(--muted); }
+    .mono { font-family: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace; }
+    .alert { display: flex; gap: .75rem; align-items: flex-start; padding: .9rem 1rem; border: 1px solid; border-radius: 12px; margin-bottom: 1rem; }
+    .alert-warning { color: #74420a; background: var(--warning-bg); border-color: #f2d69b; }
+    .alert-danger { color: #8c1d2c; background: var(--danger-bg); border-color: #f0bec6; }
+    .alert-success { color: #0c6445; background: var(--success-bg); border-color: #b8e4d3; }
+    .alert strong { display: block; }
+    .status {
+      display: inline-flex;
+      align-items: center;
+      gap: .38rem;
+      padding: .22rem .62rem;
+      border-radius: 999px;
+      font-size: .79rem;
+      line-height: 1.45;
+      font-weight: 720;
+      white-space: nowrap;
+    }
+    .status::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+    .status-pending { color: #8a5a08; background: #fff3d6; }
+    .status-processing { color: #2850c0; background: #eaf0ff; }
+    .status-processing::before { animation: pulse 1.2s infinite; }
+    .status-ready { color: var(--success); background: var(--success-bg); }
+    .status-failed { color: var(--danger); background: var(--danger-bg); }
+    .status-tag { display: inline-flex; padding: .13rem .5rem; color: #4e5e7a; background: #f0f3f8; border-radius: 7px; font-size: .78rem; font-weight: 650; }
+    .empty { padding: 3.5rem 1rem; text-align: center; color: var(--muted); }
+    .empty-icon { width: 48px; height: 48px; margin: 0 auto .8rem; display: grid; place-items: center; color: #8b99b3; background: var(--surface-soft); border: 1px solid var(--line); border-radius: 14px; }
+    .pagination { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1rem 1.2rem; border-top: 1px solid var(--line); color: var(--muted); font-size: .88rem; }
+    .pagination-actions { display: flex; gap: .5rem; }
+    .pagination .disabled { opacity: .45; pointer-events: none; }
+    .htmx-indicator { display: none; }
+    .htmx-request .htmx-indicator, .htmx-request.htmx-indicator { display: inline-flex; }
+    .spinner { width: 15px; height: 15px; border: 2px solid rgba(255,255,255,.4); border-top-color: white; border-radius: 50%; animation: spin .8s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: .3; } }
+    @media (max-width: 720px) {
+      .topbar-inner { height: auto; min-height: 64px; flex-wrap: wrap; padding: .65rem 0; gap: .4rem 1rem; }
+      main { padding-top: 1.4rem; }
+      .page-head { align-items: flex-start; flex-direction: column; }
+      .card-pad { padding: 1rem; }
+    }
+  </style>
+  {% block head %}{% endblock %}
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="/upload" aria-label="知识库入库首页">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H19v15.5H6.5A2.5 2.5 0 0 0 4 21z"/>
+            <path d="M4 18.5A2.5 2.5 0 0 1 6.5 16H19"/><path d="M8 7h7"/>
+          </svg>
+        </span>
+        <span>知识库入库</span>
+      </a>
+      <nav aria-label="主导航">
+        <a href="/upload" class="{{ 'active' if active == 'upload' else '' }}">上传文件</a>
+        <a href="/documents" class="{{ 'active' if active == 'documents' else '' }}">文档列表</a>
+      </nav>
+    </div>
+  </header>
+  <main>
+    {% block content %}{% endblock %}
+  </main>
+  <script defer src="/static/htmx.min.js"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

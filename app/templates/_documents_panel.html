@@ -1,0 +1,67 @@
+<section id="documents-panel"
+         class="card"
+         hx-get="{{ refresh_url }}"
+         hx-trigger="every 3s"
+         hx-target="this"
+         hx-swap="outerHTML">
+  <div class="panel-head">
+    <h2>共 {{ total }} 份文档</h2>
+    <span class="live-note"><span class="live-dot"></span>状态每 3 秒自动刷新</span>
+  </div>
+  {% if items %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>文件</th>
+          <th>项目与属性</th>
+          <th>状态</th>
+          <th>大小</th>
+          <th>上传时间</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in items %}
+        <tr>
+          <td>
+            <a class="doc-name" href="/documents/{{ item.id }}" title="{{ item.file_name }}">{{ item.file_name }}</a>
+            <span class="doc-id">#{{ item.id }} · {{ item.file_ext }}</span>
+          </td>
+          <td>
+            <span class="status-tag">{{ item.project_label }}</span>
+            <div class="meta-tags" style="margin-top:.35rem">
+              {% for label, value in item.metadata_items %}
+              <span class="status-tag">{{ label }}：{{ value }}</span>
+              {% endfor %}
+            </div>
+          </td>
+          <td>
+            <span class="status status-{{ item.status }}">{{ status_labels[item.status] }}</span>
+            {% if item.error %}<span class="error-preview" title="{{ item.error }}">{{ item.error }}</span>{% endif %}
+          </td>
+          <td class="muted" style="white-space:nowrap">{{ item.file_size|filesize }}</td>
+          <td class="muted" style="white-space:nowrap">{{ item.created_at|datetime }}</td>
+          <td><a class="row-link" href="/documents/{{ item.id }}">详情 →</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty">
+    <div class="empty-icon" aria-hidden="true">▤</div>
+    <strong>{{ '没有符合筛选条件的文档' if project_filter or status_filter else '还没有文档' }}</strong>
+    <p style="margin:.25rem 0 0">{{ '调整筛选条件后再试。' if project_filter or status_filter else '上传第一份文件后，可在这里查看处理进度。' }}</p>
+  </div>
+  {% endif %}
+  <div class="pagination">
+    <span>第 {{ page }} / {{ total_pages }} 页</span>
+    <div class="pagination-actions">
+      <a class="button button-secondary {{ 'disabled' if page <= 1 else '' }}"
+         href="/documents?{% if filter_query %}{{ filter_query }}&{% endif %}page={{ page - 1 }}">上一页</a>
+      <a class="button button-secondary {{ 'disabled' if page >= total_pages else '' }}"
+         href="/documents?{% if filter_query %}{{ filter_query }}&{% endif %}page={{ page + 1 }}">下一页</a>
+    </div>
+  </div>
+</section>

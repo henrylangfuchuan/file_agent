@@ -1,0 +1,153 @@
+{% extends "base.html" %}
+{% block title %}{{ document.file_name }} · 知识库入库{% endblock %}
+{% block content %}
+<div class="detail-nav"><a href="/documents">← 返回文档列表</a></div>
+<div class="page-head">
+  <div>
+    <div class="title-row">
+      <h1>{{ document.file_name }}</h1>
+      <span class="status status-{{ document.status }}">{{ status_labels[document.status] }}</span>
+    </div>
+    <p class="subtitle">文档 #{{ document.id }} · {{ project_label }} · {{ document.file_ext }}</p>
+  </div>
+  <div class="actions">
+    <form method="post" action="/documents/{{ document.id }}/reprocess">
+      <button class="button-secondary" type="submit" {{ 'disabled' if document.status in ['processing', 'pending'] else '' }}
+              title="{{ '当前状态不能重新处理' if document.status in ['processing', 'pending'] else '重新加入处理队列' }}">重新处理</button>
+    </form>
+    <form method="post" action="/documents/{{ document.id }}/delete"
+          onsubmit="return confirm('确定删除该文档记录、原件和全部切片吗？此操作不可恢复。');">
+      <button class="button-danger" type="submit" {{ 'disabled' if document.status == 'processing' else '' }}
+              title="{{ '处理中不能删除' if document.status == 'processing' else '删除文档' }}">删除</button>
+    </form>
+  </div>
+</div>
+
+{% if document.error %}
+<div class="alert alert-danger" role="alert">
+  <span aria-hidden="true">!</span>
+  <div><strong>处理未成功</strong><span>{{ document.error }}</span></div>
+</div>
+{% endif %}
+
+<div class="detail-grid">
+  <section class="card card-pad">
+    <h2>文件信息</h2>
+    <dl class="facts">
+      <div><dt>项目</dt><dd>{{ project_label }}</dd></div>
+      <div><dt>文件类型</dt><dd class="mono">{{ document.file_ext }}</dd></div>
+      <div><dt>文件大小</dt><dd>{{ document.file_size|filesize }}</dd></div>
+      <div><dt>处理尝试</dt><dd>{{ document.attempts }} 次</dd></div>
+      <div><dt>上传时间</dt><dd>{{ document.created_at|datetime }}</dd></div>
+      <div><dt>更新时间</dt><dd>{{ document.updated_at|datetime }}</dd></div>
+      <div class="fact-wide"><dt>SHA-256</dt><dd class="mono hash">{{ document.file_hash }}</dd></div>
+    </dl>
+  </section>
+  <section class="card card-pad">
+    <h2>资料属性</h2>
+    {% if metadata_items %}
+    <dl class="facts facts-single">
+      {% for label, value in metadata_items %}
+      <div><dt>{{ label }}</dt><dd>{{ value }}</dd></div>
+      {% endfor %}
+    </dl>
+    {% else %}
+    <p class="muted" style="margin-top:1rem">未设置额外属性。</p>
+    {% endif %}
+  </section>
+</div>
+
+<section class="card chunks-card">
+  <div class="chunks-head">
+    <div>
+      <h2>切片预览</h2>
+      <p class="muted">共 {{ chunk_total }} 个切片。内容按纯文本显示，不会执行其中的 HTML。</p>
+    </div>
+  </div>
+  {% if chunks %}
+  <div class="chunk-list">
+    {% for chunk in chunks %}
+    <article class="chunk">
+      <header>
+        <span class="chunk-seq">切片 {{ chunk.seq }}</span>
+        {% if chunk.heading_path %}<span class="chunk-path">{{ chunk.heading_path }}</span>{% endif %}
+      </header>
+      <pre>{{ chunk.content }}</pre>
+    </article>
+    {% endfor %}
+  </div>
+  {% if chunk_total_pages > 1 %}
+  <div class="pagination">
+    <span>第 {{ chunk_page }} / {{ chunk_total_pages }} 页</span>
+    <div class="pagination-actions">
+      <a class="button button-secondary {{ 'disabled' if chunk_page <= 1 else '' }}" href="/documents/{{ document.id }}?chunk_page={{ chunk_page - 1 }}">上一页</a>
+      <a class="button button-secondary {{ 'disabled' if chunk_page >= chunk_total_pages else '' }}" href="/documents/{{ document.id }}?chunk_page={{ chunk_page + 1 }}">下一页</a>
+    </div>
+  </div>
+  {% endif %}
+  {% else %}
+  <div class="empty">
+    <div class="empty-icon" aria-hidden="true">{ }</div>
+    {% if document.status == 'ready' %}
+    <strong>解析已完成，但没有生成正文切片</strong>
+    {% elif document.status == 'failed' %}
+    <strong>该文档未能生成切片</strong>
+    <p style="margin:.25rem 0 0">修正问题后可以点击“重新处理”。</p>
+    {% else %}
+    <strong>切片将在处理完成后显示</strong>
+    <p style="margin:.25rem 0 0">当前状态：{{ status_labels[document.status] }}。</p>
+    {% endif %}
+  </div>
+  {% endif %}
+</section>
+{% endblock %}
+{% block head %}
+<style>
+  .detail-nav { margin-bottom: 1rem; color: var(--muted); font-size: .9rem; font-weight: 650; }
+  .detail-nav a:hover { color: var(--primary-dark); }
+  .title-row { display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; }
+  .title-row h1 { margin: 0; overflow-wrap: anywhere; }
+  .actions { display: flex; gap: .55rem; flex-shrink: 0; }
+  .actions form { margin: 0; }
+  .detail-grid { display: grid; grid-template-columns: 1.35fr 1fr; gap: 1rem; margin-bottom: 1rem; }
+  .facts { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 1rem 1.4rem; margin: 1.1rem 0 0; }
+  .facts-single { grid-template-columns: 1fr; }
+  .facts div { min-width: 0; }
+  .facts dt { margin-bottom: .15rem; color: var(--muted); font-size: .78rem; font-weight: 650; }
+  .facts dd { margin: 0; font-weight: 660; overflow-wrap: anywhere; }
+  .facts .fact-wide { grid-column: 1 / -1; }
+  .hash { color: #43516c; font-size: .79rem; font-weight: 500 !important; }
+  .chunks-card { overflow: hidden; }
+  .chunks-head { padding: 1.2rem 1.35rem; border-bottom: 1px solid var(--line); }
+  .chunks-head p { margin: .25rem 0 0; font-size: .88rem; }
+  .chunk-list { display: grid; gap: 0; }
+  .chunk + .chunk { border-top: 1px solid var(--line); }
+  .chunk { padding: 1rem 1.35rem 1.2rem; }
+  .chunk header { display: flex; align-items: center; gap: .55rem; flex-wrap: wrap; margin-bottom: .65rem; }
+  .chunk-seq { padding: .15rem .5rem; color: var(--primary-dark); background: var(--primary-soft); border-radius: 7px; font-size: .77rem; font-weight: 750; }
+  .chunk-path { color: #52617b; font-size: .82rem; font-weight: 650; }
+  .chunk-path::before { content: "路径 "; color: #8792a7; font-weight: 500; }
+  .chunk pre {
+    margin: 0;
+    padding: .9rem 1rem;
+    overflow-x: auto;
+    color: #27344d;
+    background: var(--surface-soft);
+    border: 1px solid #e7ebf2;
+    border-radius: 10px;
+    font: 13px/1.65 ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    tab-size: 2;
+  }
+  @media (max-width: 800px) {
+    .detail-grid { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 560px) {
+    .facts { grid-template-columns: 1fr; }
+    .facts .fact-wide { grid-column: auto; }
+    .actions { width: 100%; }
+    .actions form, .actions button { flex: 1; width: 100%; }
+  }
+</style>
+{% endblock %}

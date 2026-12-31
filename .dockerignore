@@ -1,0 +1,11 @@
+.env
+.git
+.gitignore
+.venv
+__pycache__
+*.pyc
+.pytest_cache
+build
+data
+backups
+tests

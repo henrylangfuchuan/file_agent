@@ -1,0 +1,6 @@
+teaching:
+  label: 教学资料
+  fields:
+    - {key: course, label: 课程, required: true}
+    - {key: term, label: 学期, required: true}
+    - {key: category, label: 资料类别, required: true, options: [讲义, 教案, 案例, 课表]}

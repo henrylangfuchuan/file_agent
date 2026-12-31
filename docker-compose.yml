@@ -1,0 +1,67 @@
+name: file-manager-agent
+
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-kbadmin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-CHANGE_ME_LOCAL_DB}
+      POSTGRES_DB: ${POSTGRES_DB:-agent_kb_v2}
+    ports:
+      - "${DB_BIND_IP:-127.0.0.1}:${DB_HOST_PORT:-55432}:5432"
+    mem_limit: 1g
+    volumes:
+      - kb_db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  web:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?DATABASE_URL must be set in .env}
+      STORAGE_DIR: /data/files
+      PROJECTS_FILE: /app/projects.yaml
+    command:
+      - sh
+      - -c
+      - >-
+        python -m app.migrate &&
+        exec uvicorn app.main:app --host 0.0.0.0 --port 8000
+        --proxy-headers --forwarded-allow-ips='*'
+    ports:
+      - "${WEB_BIND_IP:-0.0.0.0}:${WEB_PORT:-8000}:8000"
+    volumes:
+      - kb_files:/data/files
+    depends_on:
+      db:
+        condition: service_healthy
+
+  worker:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?DATABASE_URL must be set in .env}
+      STORAGE_DIR: /data/files
+      PROJECTS_FILE: /app/projects.yaml
+    command:
+      - sh
+      - -c
+      - python -m app.migrate && exec python -m app.worker
+    volumes:
+      - kb_files:/data/files
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  kb_db_data:
+    name: file-manager-agent-db
+  kb_files:
+    name: file-manager-agent-files
